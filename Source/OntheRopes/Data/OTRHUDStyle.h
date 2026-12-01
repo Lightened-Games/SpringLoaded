@@ -49,7 +49,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Layout") float BarSegmentWidth = 120.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Layout") float BarLabelSize = 28.0f;
 	/** In-fight plates and banners are drawn at this scale (user, 2026-11-16: "the ui takes too much space"). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Layout") float HudScale = 0.78f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Layout") float HudScale = 0.6435f;
+	/** Fight card and result card scale (user, 2026-11-18: "decrease all hud size by 17.5%": 0.825; plates 0.78 x 0.825). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Layout") float CardScale = 0.825f;
+	/** Hazard-stripe headers on the plates (user, 2026-11-18: removed). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Layout") bool bHazardStrips = false;
 	/** Steel plate / slot background opacity; text and bars stay solid (user, 2026-11-16: "decrease opacity of the boxes a little"). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Colour") float PlateOpacity = 0.7f;
 	/** Speed-streak strength while launching off the ropes. */

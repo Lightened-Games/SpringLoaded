@@ -1,4 +1,4 @@
-// Copyright On the Ropes. All Rights Reserved.
+﻿// Copyright On the Ropes. All Rights Reserved.
 
 #include "UI/OTRHUDWidget.h"
 #include "Data/OTRHUDStyle.h"
@@ -180,6 +180,14 @@ UHorizontalBox* UOTRHUDWidget::MakeLine(FLine& Out, float Width, float Thickness
 void UOTRHUDWidget::SetLine(const FLine& Line, float Alpha, const FLinearColor& FillColour) const
 {
 	const float A = FMath::Clamp(Alpha, 0.0f, 1.0f);
+	if (Line.Width <= 0.0f)
+	{
+		// Stretch mode: fill and rest share the row by weight, so 100 % always reaches the end of the slot.
+		if (UHorizontalBoxSlot* S = Line.Fill ? Cast<UHorizontalBoxSlot>(Line.Fill->Slot) : nullptr) { FSlateChildSize Sz(ESlateSizeRule::Fill); Sz.Value = A; S->SetSize(Sz); }
+		if (UHorizontalBoxSlot* S = Line.Rest ? Cast<UHorizontalBoxSlot>(Line.Rest->Slot) : nullptr) { FSlateChildSize Sz(ESlateSizeRule::Fill); Sz.Value = 1.0f - A; S->SetSize(Sz); }
+		if (Line.Fill) { Line.Fill->SetColorAndOpacity(FillColour); }
+		return;
+	}
 	SetImageSize(Line.Fill, FVector2D(FMath::Max(0.0f, Line.Width * A), Line.Thickness));
 	SetImageSize(Line.Rest, FVector2D(FMath::Max(0.0f, Line.Width * (1.0f - A)), Line.Thickness));
 	if (Line.Fill) { Line.Fill->SetColorAndOpacity(FillColour); }
@@ -317,7 +325,8 @@ UWidget* UOTRHUDWidget::Hazard(float Width, float Height)
 	Box->SetWidthOverride(Width);
 	Box->SetHeightOverride(Height);
 	Box->SetContent(TexImg(TEXT("Hazard"), FVector2D(256.0f * Height / 32.0f, Height), 0.0f, FLinearColor::White, true));
-	Box->SetVisibility(ESlateVisibility::HitTestInvisible);
+	// User, 2026-11-18: "remove these strips". Collapsed widgets take no space (their slot padding too).
+	Box->SetVisibility(Style->bHazardStrips ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	return Box;
 }
 
@@ -383,6 +392,8 @@ void UOTRHUDWidget::BuildTitle()
 	Col->AddChildToVerticalBox(Button(LOCTEXT("KeyEsc", "ESC"), LOCTEXT("TitleQuit", "THROW IN THE TOWEL"), false, nullptr));
 	TitleCard = Plated(TEXT("Plate"), Col, FMargin(28, 24, 28, 28), 0.08f, W);
 	Place(TitleCard, FAnchors(0.0f, 0.5f), FVector2D(0.0f, 0.5f), FVector2D(Style->Margin + 20.0f, 0.0f));
+	TitleCard->SetRenderTransformPivot(FVector2D(0.0f, 0.5f));
+	ScaleWidget(TitleCard, Style->CardScale);
 }
 
 void UOTRHUDWidget::BuildKeyFlash()
@@ -612,7 +623,7 @@ void UOTRHUDWidget::BuildArmor()
 	ArmorValue->SetRenderTransformPivot(FVector2D(1.0f, 0.5f));
 	if (UHorizontalBoxSlot* S = Pad(Name->AddChildToHorizontalBox(ArmorValue), FMargin(28, 0, 0, 0))) { S->SetVerticalAlignment(VAlign_Center); }
 	Pad(Col->AddChildToVerticalBox(Name), FMargin(0, -4, 0, 2));
-	Col->AddChildToVerticalBox(Plated(TEXT("Slot"), MakeLine(ArmorLine, W, Style->BarThickness, Style->Accent), FMargin(8, 7, 8, 7), 0.25f, 0.0f, false, FVector2D(48.0f)));
+	Col->AddChildToVerticalBox(Plated(TEXT("Slot"), MakeLine(ArmorLine, 0.0f, Style->BarThickness, Style->Accent), FMargin(8, 7, 8, 7), 0.25f, 0.0f, false, FVector2D(48.0f)));
 	ArmorPlate = Plated(TEXT("Plate"), Col, FMargin(32, 20, 32, 22), 0.08f);
 	Place(ArmorPlate, FAnchors(1, 1), FVector2D(1, 1), FVector2D(-Style->Margin, -Style->Margin));
 	ArmorPlate->SetRenderTransformPivot(FVector2D(1.0f, 1.0f));
@@ -803,6 +814,8 @@ void UOTRHUDWidget::BuildEnd()
 	EndBox->SetVisibility(ESlateVisibility::HitTestInvisible);
 	EndBox->SetRenderOpacity(0.0f);
 	Place(EndBox, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FVector2D::ZeroVector);
+	EndBox->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
+	ScaleWidget(EndBox, Style->CardScale);
 }
 
 // ---------------------------------------------------------------------------------------------- events
@@ -1141,7 +1154,7 @@ void UOTRHUDWidget::UpdateBanner(float Dt)
 	CountdownAge += Dt;
 	const float C = CountdownAge < 0.9f ? 1.0f - EaseOut((CountdownAge - 0.55f) / 0.35f) * (CountdownAge > 0.55f ? 1.0f : 0.0f) : 0.0f;
 	CountdownText->SetRenderOpacity(C);
-	ScaleWidget(CountdownText, 1.9f + 0.4f * (1.0f - EaseOut(CountdownAge / 0.2f)));
+	ScaleWidget(CountdownText, Style->CardScale * (1.9f + 0.4f * (1.0f - EaseOut(CountdownAge / 0.2f))));
 }
 
 void UOTRHUDWidget::UpdateTag(FTag& Tag, bool bShow, const FVector& World, float Dt)
